@@ -23,7 +23,9 @@ sealed class RoomGrpcService(
         var until = request.EndTime?.ToDateTimeOffset() ?? DateTimeOffset.MaxValue;
         ThrowIfInvalidTimeRange(since, until);
 
-        var useOfficialDataUntil = DateTimeOffset.UtcNow.AddDays(6); // Use officially reserved rooms instead of knoQ registered rooms for the next 6 days
+        var useOfficialDataUntil = (reservedRoomsProviderFromTitech.LastUpdatedAt == default)
+            ? DateTimeOffset.MinValue // If the official data has not been updated yet, use knoQ registered rooms for all time ranges
+            : DateTimeOffset.UtcNow.AddDays(6); // Use officially reserved rooms instead of knoQ registered rooms for the next 6 days
         // Get all reserved rooms from the different providers
         var officiallyReservedRooms = (await reservedRoomsProviderFromTitech.GetRoomsAsync(since, until, context.CancellationToken))
             .OrderBy(r => r.AvailableUntil)
